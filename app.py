@@ -42,6 +42,15 @@ with overview:
     st.write("Can audio features and musical metadata distinguish High Popularity from Low Popularity? "
              "We compare two classifiers on tracks collected from Spotify playlists. "
              "[Original Kaggle dataset](https://www.kaggle.com/datasets/solomonameh/spotify-music-dataset)")
+    st.write("In Solomon Ameh’s Spotify Music Dataset, each cleaned row represents one unique track ID. "
+             "Playlist editors can use this comparison to see how much audio alone tells them about "
+             "historical popularity before relying on it to screen a large catalog. "
+             "The sample does not measure promotion or listener exposure.")
+    st.markdown("**Target** · `popularity_class` (High = 1, Low = 0)  \n"
+                "**Numeric inputs** · " + ", ".join(NUM) + "  \n"
+                "**Categorical inputs** · musical key and mode")
+    with st.expander("Descriptive statistics for numeric inputs"):
+        st.dataframe(data[NUM].describe().T.round(4))
     counts = data[TARGET].value_counts()
     for card, (name, value) in zip(st.columns(4), [
         ("Unique tracks", len(data)), ("Columns incl. target", len(data.columns)),
@@ -60,7 +69,7 @@ with overview:
 
 with charts:
     st.subheader("How the groups overlap")
-    st.caption("Each class totals 100% independently so the larger Low group does not dominate.")
+    st.caption("In each histogram, each class totals 100% independently so the larger Low group does not dominate.")
     distributions(data)
 
 with processing:
@@ -71,8 +80,8 @@ with processing:
     st.write("Training medians fill missing numeric inputs. The most frequent category fills missing key or mode. "
              "These fallbacks preserve partial rows. No predictor gaps remain in this training split.")
     st.write("StandardScaler subtracts each training mean and divides by its standard deviation. "
-             "This keeps duration in milliseconds from dominating kNN distances.")
-    st.dataframe(pd.DataFrame({"Missing before": x[NUM].isna().sum(), "Median": audio[0].statistics_,
+             "This keeps duration in milliseconds from dominating kNN distances. Tree splits depend on ordering, so Random Forest does not require scaling. Both models use the same transformations for consistency.")
+    st.dataframe(pd.DataFrame({"Missing before": x[NUM].isna().sum(), "Min": filled.min(), "Max": filled.max(), "Median": audio[0].statistics_,
                                "Missing after": filled.isna().sum(), "Mean before": filled.mean(),
                                "SD before": filled.std(ddof=0), "Mean after": scaled.mean(),
                                "SD after": scaled.std(ddof=0)}).round(4))
@@ -91,6 +100,13 @@ with importance:
     st.subheader("Which features drive forest splits?")
     st.write(", ".join(rank.Feature.head(3)) + " account for the largest average reductions in node impurity "
              "during training. This ranking can favor continuous variables and does not establish causation.")
+    st.write("The forest can capture interactions between continuous measurements and binary indicators. "
+             "The lowest-ranked indicators are " + ", ".join(rank.Feature.tail(3)) +
+             ". Each describes only one category, so a low rank for a single indicator says little about the entire variable.")
+    positions = {feature: i for i, feature in enumerate(rank.Feature, 1)}
+    st.write(f"Loudness ranks {positions['Loudness']} and valence ranks {positions['Valence']} of {len(rank)}. "
+             "Both histograms show higher medians for High tracks, but the overlap helps explain why "
+             "the forest also uses other measurements.")
     fig = px.bar(rank, x="Importance", y="Feature", orientation="h", color_discrete_sequence=[GREEN],
                  title="Random Forest · training importance", height=680)
     fig.update_yaxes(autorange="reversed")
@@ -101,7 +117,12 @@ with classification:
     st.subheader("Held-out performance")
     st.write(f"Shared stratified split · {len(x):,} training / {len(data)-len(x):,} test · seed 42. "
              "Precision, recall and F1 refer to High. Macro F1 weights both classes equally.")
-    st.dataframe(scores.round(3))
+    st.write("Random Forest combines 250 trees to capture interactions. kNN compares each profile with "
+             "15 nearby training tracks to test whether similar recordings share a label. "
+             "Each pipeline reuses its training scaler on test tracks and form inputs.")
+    scores = scores.copy()
+    scores.insert(1, "Error rate", 1 - scores.Accuracy)
+    st.dataframe(scores.style.format("{:.2%}"))
     st.write(f"Always selecting Low gives {matrices['kNN'][0].sum()/matrices['kNN'].sum():.1%} accuracy. "
              "Compare High precision (how often a High call is correct) with recall (how many High tracks are found). "
              f"{scores['f1-score'].idxmax()} has the highest High F1 on this split.")
@@ -116,11 +137,17 @@ with classification:
 with prediction:
     st.subheader("Classify a track")
     st.write("Start with training medians or enter a track profile. The estimate concerns this dataset only.")
+    selector, accuracy_card, error_card = st.columns(3)
+    choice = selector.selectbox("Classifier", list(models))
+    accuracy_card.metric("Test accuracy", f"{scores.loc[choice, 'Accuracy']:.2%}")
+    error_card.metric("Test error rate", f"{scores.loc[choice, 'Error rate']:.2%}")
+    st.caption(f"Across all test tracks, error rate equals 1 − accuracy. "
+               f"This model found {scores.loc[choice, 'recall']:.1%} of High tracks.")
     with st.form("profile"):
+        cols = st.columns(2)
+        values = {"key": cols[0].selectbox("Musical key", range(12), format_func=notes.__getitem__),
+                  "mode": cols[1].selectbox("Mode", range(2), format_func=modes.__getitem__)}
         cols = st.columns(3)
-        choice = cols[0].selectbox("Classifier", list(models))
-        values = {"key": cols[1].selectbox("Musical key", range(12), format_func=notes.__getitem__),
-                  "mode": cols[2].selectbox("Mode", range(2), format_func=modes.__getitem__)}
         for i, feature in enumerate(NUM[:7]):
             values[feature] = cols[i % 3].slider(feature.title(), 0., 1., round(float(x[feature].median()), 4), .0001, format="%.4f")
         for panel, feature, label, lo, hi in zip(st.columns(3), NUM[7:],
@@ -139,4 +166,3 @@ with prediction:
             low, high = model.predict_proba(row)[0]
             st.write(f"Low {low:.1%}  ·  High {high:.1%}")
             st.caption("Uncalibrated model probabilities reflect tree estimates or neighbor votes. They are not odds of future success.")
-

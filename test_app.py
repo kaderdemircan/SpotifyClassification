@@ -17,16 +17,17 @@ def check():
     app = AppTest.from_file("app.py", default_timeout=90).run()
     assert not app.exception and not app.error, (app.exception, app.error)
     print([tab.label for tab in app.tabs])
-    assert len(app.tabs) == 6 and len(app.get("plotly_chart")) == 5
+    assert len(app.tabs) == 6 and len(app.get("plotly_chart")) == 6
     for name in models:
         app.selectbox[0].select(name)
         app.slider[0].set_value(.72)
         app.number_input[0].set_value(123.)
         app.button[0].click().run()
         assert not app.exception and not app.error and name in app.success[0].value
+        assert app.metric[-2].value == f"{scores.loc[name, 'Accuracy']:.2%}"
+        assert app.metric[-1].value == f"{1 - scores.loc[name, 'Accuracy']:.2%}"
         print(app.success[0].value)
 
 
 if __name__ == "__main__":
     check()
-

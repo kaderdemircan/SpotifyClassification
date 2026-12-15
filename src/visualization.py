@@ -26,3 +26,13 @@ def distributions(data):
                  "The distributions overlap, so a single cutoff would misclassify tracks.")
 
 
+    duration = frame.assign(minutes=frame.duration_ms / 60000)
+    box = px.box(duration, x="Group", y="minutes", color="Group", points="outliers",
+                 labels={"Group": "Popularity class", "minutes": "Duration (minutes)"},
+                 title="Track duration by class",
+                 color_discrete_map={LABELS[0]: "#939BFF", LABELS[1]: GREEN})
+    show(box.update_layout(showlegend=False))
+    low, high = data.groupby(TARGET).duration_ms.median() / 60000
+    st.write(f"The boxes show the middle half of track lengths, with medians of {high:.2f} minutes "
+             f"for High and {low:.2f} for Low. The boxes overlap and some tracks run unusually long. "
+             "Duration can help in combination with other features, but similar lengths occur in both groups.")
