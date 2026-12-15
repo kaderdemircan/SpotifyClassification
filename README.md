@@ -2,7 +2,7 @@
 
 **[Open the live Streamlit app](https://spotifyclassification-jbhqv2wmtqj8cxq8izcw2c.streamlit.app/)** · [GitHub repository](https://github.com/kaderdemircan/SpotifyClassification)
 
-**Kader Demircan** · Student number `0515230017`
+**Kader Demircan** · `0515230017`
 Programming for Data Science · Term Project
 
 ## Research question
