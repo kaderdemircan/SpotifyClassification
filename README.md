@@ -1,6 +1,15 @@
 # Tracklab | Spotify popularity classification
 
+**[Open the live Streamlit app](https://spotifyclassification-jbhqv2wmtqj8cxq8izcw2c.streamlit.app/)** · [GitHub repository](https://github.com/kaderdemircan/SpotifyClassification)
+
+**Kader Demircan** · Student number `0515230017`
+Programming for Data Science · Term Project
+
+## Research question
+
 Can audio features and musical metadata separate High Popularity from Low Popularity in the supplied playlist collection? Explore the source records, compare distributions, inspect the fitted preprocessing and forest rankings, then compare classifiers and enter a profile in Prediction.
+
+For playlist editors reviewing a large catalog, the results show the risk of screening tracks by sound alone. Even the more accurate model misses 196 of 265 High tracks in the test set.
 
 ## Run locally
 
@@ -20,7 +29,7 @@ Open the local URL printed by Streamlit. On macOS or Linux use python3 to create
 [Solomon Ameh's Spotify Music Dataset on Kaggle](https://www.kaggle.com/datasets/solomonameh/spotify-music-dataset). The data directory contains copies of the two supplied CSVs under their canonical names. Both contain 29 fields in different orders. pandas aligns by name. The overview includes per-column types and null counts. Several integer-valued audio fields read as floats in Low because of missing data.
 
 | Source | Rows | Score range | Exact duplicate rows | Repeated IDs beyond first | Rows at 68 |
-|---|---:|---:|---:|---:|---:|
+|---|---:|---:|---:|---:|---:|---:|
 | High | 1686 | 68–100 | 0 | 249 | 124 |
 | Low | 3145 | 11–68 | 0 | 44 | 45 |
 
@@ -41,22 +50,30 @@ Random Forest uses 250 trees and seed 42. kNN uses 15 uniformly weighted neighbo
 
 src/visualization.py normalizes each histogram within class. The classification tab shows actual classes by row and predictions by column plus per-class and averaged metrics. Prediction uses the fitted pipelines directly. Input bounds are interface limits. Predictions outside observed ranges warrant caution.
 
-## Deployment
-
-Push the project contents at repository root, including data/ and .streamlit/config.toml. Check the dataset redistribution terms before making the repository public. In Streamlit Community Cloud select the repository and branch, set app.py as the entry point, choose Python 3.13 and deploy. Run test_app.py locally first. It checks data integrity, training-only scaling, six tabs, five charts and both form submissions.
-
-## AI usage
-
-OpenAI Codex inspected the supplied data, wrote the Python application, tests and documentation, and ran local verification. Review the code and results and disclose this assistance according to course rules.
-
-
 ## Held-out results
 
-| Model | Accuracy | High precision | High recall | High F1 | Macro F1 |
-|---|---:|---:|---:|---:|---:|
-| Random Forest | 71.46% | 56.10% | 26.04% | 0.356 | 0.586 |
-| kNN | 69.29% | 48.65% | 27.17% | 0.349 | 0.574 |
+| Model | Accuracy | Error rate | High precision | High recall | High F1 | Macro F1 |
+|---|---:|---:|---:|---:|---:|---:|
+| Random Forest | 71.46% | 28.54% | 56.10% | 26.04% | 0.356 | 0.586 |
+| kNN | 69.29% | 30.71% | 48.65% | 27.17% | 0.349 | 0.574 |
 
 Of 611 Low and 265 High tracks, the forest correctly identified 557 Low and 69 High (54 false positives and 196 false negatives). kNN identified 535 Low and 72 High (76 false positives and 193 false negatives). Always choosing Low yields 69.75% accuracy and zero High recall. The forest gains 1.71 percentage points over this baseline and has higher High precision and F1 than kNN. kNN finds three more High tracks. Both miss nearly three quarters of High tracks, so evidence for reliable separation is weak.
 
 These are results from a single random track split. Artists or alternate versions may recur across splits. Playlist sampling, class imbalance and excluding the shared boundary affect generalization. The study neither forecasts future popularity nor represents all Spotify tracks.
+
+## Verification and deployment
+
+Run `python test_app.py` in the environment with the dependencies installed. The test checks unique track IDs, class counts, the training sample count used by each scaler, all six tabs, six charts and both prediction flows. It compares the displayed accuracy and error rate with the held-out results for each classifier.
+
+Streamlit Community Cloud runs `app.py` from the repository root on `main`. The project includes the CSV files, dependency versions and theme configuration. Local testing used Python 3.13.
+
+## References
+
+- Solomon Ameh, [Spotify Music Dataset](https://www.kaggle.com/datasets/solomonameh/spotify-music-dataset), Kaggle. Source of both popularity files.
+- [Streamlit documentation](https://docs.streamlit.io/) for the dashboard and [AppTest](https://docs.streamlit.io/develop/api-reference/app-testing/st.testing.v1.apptest) for interface tests.
+- Scikit-learn documentation for [pipelines](https://scikit-learn.org/stable/modules/generated/sklearn.pipeline.Pipeline.html), [Random Forest](https://scikit-learn.org/stable/modules/generated/sklearn.ensemble.RandomForestClassifier.html) and [nearest neighbors](https://scikit-learn.org/stable/modules/generated/sklearn.neighbors.KNeighborsClassifier.html).
+- Plotly Express documentation for [histograms](https://plotly.com/python/histograms/) and [box plots](https://plotly.com/python/box-plots/).
+
+## AI Use Statement
+
+OpenAI Codex inspected the CSVs, generated the preprocessing and model code, built the Streamlit interface, wrote tests and drafted this README. It also compared the project with the assignment requirements. Codex ran the automated checks described above and compared the reported metrics with the results from the supplied data. These checks cover implementation behavior. They do not establish that the model generalizes beyond this sample.
