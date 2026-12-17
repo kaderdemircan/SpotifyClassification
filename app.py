@@ -34,6 +34,24 @@ modes = ["Minor", "Major"]
 st.markdown(":green[**TRACKLAB   /   SPOTIFY AUDIO STUDY**]")
 st.title("What separates popular tracks?")
 st.caption("Binary classification  ·  Spotify playlist sample  ·  Historical labels only")
+st.markdown("""
+<div style="
+    background-color: #15231e;
+    border: 1px solid #284437;
+    border-radius: 12px;
+    padding: 14px 20px;
+    margin-bottom: 20px;
+">
+    <span style="color: #56eea2; font-weight: 600;">
+        STUDENT INFORMATION
+    </span>
+    <p style="color: white; margin: 8px 0 0 0;">
+        Name Surname: Kader Demircan
+        <br>
+        Student Number: 0515230017
+    </p>
+</div>
+""", unsafe_allow_html=True)
 overview, charts, processing, importance, classification, prediction = st.tabs([
     "Data Overview", "Visualization", "Preprocessing", "Feature Importance / Selection",
     "Classification", "Prediction"])
